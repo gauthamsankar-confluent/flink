@@ -83,10 +83,15 @@ public abstract class AbstractCollectResultBuffer<T> {
         long responseLastCheckpointedOffset = response.getLastCheckpointedOffset();
 
         if (!INIT_VERSION.equals(version) && !version.equals(responseVersion)) {
-            // version not matched, sink has restarted
+            // version not matched, sink has restarted; update version before calling
+            // sinkRestarted() so that a subsequent call with the new version does not
+            // re-enter this branch even if sinkRestarted() throws.
+            version = responseVersion;
             sinkRestarted(responseLastCheckpointedOffset);
+            // fall through: process data in this response after the state has been reset
+        } else {
+            version = responseVersion;
         }
-        version = responseVersion;
 
         addResults(response, responseOffset);
         maintainVisibility(userVisibleTail, responseLastCheckpointedOffset);

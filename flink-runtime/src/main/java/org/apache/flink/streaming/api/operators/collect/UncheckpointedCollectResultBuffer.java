@@ -38,7 +38,10 @@ public class UncheckpointedCollectResultBuffer<T> extends AbstractCollectResultB
     @Override
     protected void sinkRestarted(long lastCheckpointedOffset) {
         if (!failureTolerance) {
-            // sink restarted but we do not tolerate failure
+            // Sink restarted but we do not tolerate failure. Reset the buffer first so that
+            // the offset is 0 before throwing; the fetcher may catch this exception and
+            // continue polling the restarted attempt from offset 0.
+            reset();
             throw new RuntimeException("Job restarted");
         }
         reset();

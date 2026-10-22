@@ -120,7 +120,20 @@ public class CollectResultFetcher<T> {
                 // job terminated, read results from accumulator
                 jobTerminated = true;
                 Tuple2<Long, CollectCoordinationResponse> accResults = getAccumulatorResults();
-                buffer.dealWithResponse(accResults.f1, accResults.f0);
+                try {
+                    buffer.dealWithResponse(accResults.f1, accResults.f0);
+                } catch (RuntimeException e) {
+                    // The accumulator response carries the final attempt's version. If the
+                    // buffer last synced to an earlier attempt's version (e.g. the job
+                    // restarted and succeeded), sinkRestarted() throws here. The throw also
+                    // resets the buffer (offset=0, version updated). Retry once with the
+                    // same response; the version now matches so the data will be added.
+                    LOG.debug(
+                            "Collect result buffer signalled a sink restart on accumulator"
+                                    + " response; retrying with updated version.",
+                            e);
+                    buffer.dealWithResponse(accResults.f1, accResults.f0);
+                }
                 buffer.complete();
             } else {
                 // job still running, try to fetch some results
@@ -149,8 +162,17 @@ public class CollectResultFetcher<T> {
                     }
                     continue;
                 }
-                // the response will contain data (if any) starting exactly from requested offset
-                buffer.dealWithResponse(response, requestOffset);
+                try {
+                    // the response will contain data (if any) starting exactly from requested
+                    // offset
+                    buffer.dealWithResponse(response, requestOffset);
+                } catch (RuntimeException e) {
+                    // The buffer signalled that the sink restarted (version mismatch). Loop
+                    // back so that we either pick up the new version on the next request or
+                    // detect that the job has terminated and read results from the
+                    // accumulator, which carries the actual job failure.
+                    LOG.debug("Collect result buffer signalled a sink restart; will retry.", e);
+                }
             }
         } while (true);
     }
