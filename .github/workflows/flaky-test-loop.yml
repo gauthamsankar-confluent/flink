@@ -63,25 +63,25 @@ env:
   #   this workflow runs in (your fork).
   # - BEFORE_COUNT: test mode: the number of test runs. Full CI mode: the number of complete
   #   CI runs. 0 skips it.
-  BEFORE_COMMIT: 'eead57e7a073c6d69e3fa48e0baebcd7f597fad5'
-  BEFORE_REPO: 'apache/flink'
-  BEFORE_COUNT: 25
+  BEFORE_COMMIT: '7b840445723500cdb8088826d7ed34253f96a319'
+  BEFORE_REPO: ''
+  BEFORE_COUNT: 1
   # The code with the fix, the same way.
-  AFTER_COMMIT: ''
+  AFTER_COMMIT: '50a06776918512c69df40a9a0ea48f175d0a4d4d'
   AFTER_REPO: ''
-  AFTER_COUNT: 0
+  AFTER_COUNT: 1
   # Keep exactly one TEST line uncommented.
   # Surefire -Dtest syntax: 'Class#method', 'Class#m1+m2', 'ClassA,ClassB', 'Blob*Test':
   # TEST: 'MyTest#testA+testB'
   # The complete Flink CI:
-  TEST: '*ITCase'
+  TEST: ''
   # Test mode: the Maven module that contains the tests.
   MODULE: 'flink-tests'
   # Test mode: the most machines per commit.
   SHARDS: 5
   # How many times to run everything in this one workflow run (1 or more). GitHub runs at
   # most one round at once and starts the next round's jobs as earlier ones finish.
-  ROUNDS: 1
+  ROUNDS: 25
   # true: the first failure cancels everything still running or queued (all rounds). In test
   # mode, a machine also stops at its first failed run. false: everything runs to the end.
   STOP_ON_FIRST_FAILURE: false
